@@ -1,27 +1,27 @@
-"""Асинхронный хелпер для работы с БД и управлением сессиями."""
-from contextlib import asynccontextmanager
-from typing import AsyncGenerator
+"""Синхронный хелпер для работы с БД и управлением сессиями."""
+from contextlib import contextmanager
+from typing import Generator
 
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.orm import declarative_base
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 
-class AsyncDatabaseHelper:
-    """Асинхронный хелпер для работы с БД и управлением сессиями."""
+class DatabaseHelper:
+    """Синхронный хелпер для работы с БД и управлением сессиями."""
 
     def __init__(self, database_url: str):
-        self.database_url = database_url.replace("postgresql://", "postgresql+asyncpg://")
+        self.database_url = database_url.replace("postgresql+asyncpg://", "postgresql://")
 
         self.engine = None
-        self.async_session_factory = None
+        self.session_factory = None
         self.Base = declarative_base()
 
-    async def connect(self):
+    def connect(self):
         """Создает подключение и инициализирует пул соединений."""
         if self.engine:
             return  # уже инициализирован
 
-        self.engine = create_async_engine(
+        self.engine = create_engine(
             self.database_url,
             echo=False,
             pool_size=10,
@@ -30,37 +30,37 @@ class AsyncDatabaseHelper:
             pool_recycle=3600,
             pool_timeout=30
         )
-        self.async_session_factory = async_sessionmaker(
+        self.session_factory = sessionmaker(
             self.engine,
             expire_on_commit=False,
-            class_=AsyncSession
+            class_=Session
         )
 
-    @asynccontextmanager
-    async def session_only(self) -> AsyncGenerator[AsyncSession, None]:
+    @contextmanager
+    def session_only(self) -> Generator[Session, None, None]:
         """Контекстный менеджер для работы с сессией без автоматического коммита."""
-        async with self.async_session_factory() as session:
+        with self.session_factory() as session:
             try:
                 yield session
             except Exception:
-                await session.rollback()
+                session.rollback()
                 raise
 
-    @asynccontextmanager
-    async def transaction(self) -> AsyncGenerator[AsyncSession, None]:
+    @contextmanager
+    def transaction(self) -> Generator[Session, None, None]:
         """Контекстный менеджер с автоматическим коммитом."""
-        async with self.async_session_factory() as session:
+        with self.session_factory() as session:
             try:
                 yield session
-                await session.commit()
+                session.commit()
             except Exception:
-                await session.rollback()
+                session.rollback()
                 raise
 
-    async def close(self):
+    def close(self):
         """Закрывает соединения и пул."""
         if self.engine:
-            await self.engine.dispose()
+            self.engine.dispose()
             self.engine = None
-            self.async_session_factory = None
+            self.session_factory = None
 

@@ -1,44 +1,52 @@
-# FastAPI Template
+# Тестовое задание на позицию junior backend разработчика
 
-Шаблон для создания FastAPI сервисов с чистой архитектурой, PostgreSQL, Redis и Docker.
+## Launch
 
-## 🚀 Особенности
+Запуск через Docker Compose:
 
-- **Clean Architecture** - разделение на слои: presentation, application, infrastructure
-- **Async/Await** - полностью асинхронный код
-- **Dependency Injection** - контейнеры для управления зависимостями
-- **PostgreSQL** - асинхронная работа с базой данных через SQLAlchemy 2.0
-- **Redis** - кэширование и работа с очередями
-- **Alembic** - миграции базы данных
-- **Docker** - готовые контейнеры для разработки и продакшена
-- **Middleware** - обработка исключений и логирование
-- **Health Checks** - endpoints для проверки состояния сервиса
-
-## 📁 Структура проекта
-
-```tree
-template-fastapi/
-├── app/
-│   ├── application/          # Бизнес-логика (сервисы)
-│   │   ├── container.py      # Контейнер сервисов
-│   │   ├── repositories/     # Интерфейсы репозиториев
-│   │   └── services/         # Бизнес-сервисы
-│   ├── infrastructure/       # Инфраструктура
-│   │   ├── container.py      # Контейнер инфраструктуры
-│   │   ├── db/
-│   │   │   ├── postgres/     # PostgreSQL
-│   │   │   └── redis/        # Redis
-│   ├── presentation/         # API слой
-│   │   ├── api/              # Роуты
-│   │   ├── middleware/       # Middleware
-│   │   └── schemas.py        # Pydantic схемы
-│   ├── config.py             # Настройки приложения
-│   ├── dependencies.py       # FastAPI dependencies
-│   └── main.py               # Точка входа
-├── scripts/                  # Скрипты запуска
-├── tests/                    # Тесты
-├── docker-compose.yaml       # Docker Compose конфигурация
-├── dockerfile                # Dockerfile
-├── alembic.ini               # Конфигурация Alembic
-└── pyproject.toml            # Зависимости проекта
+```bash
+docker-compose up -d
 ```
+
+Приложение доступно на `http://localhost:8000`. API документация: `http://localhost:8000/docs`.
+
+Сервисы:
+
+- `app` - FastAPI приложение (порт 8000)
+- `celery_worker` - обработчик фоновых задач
+- `celery_beat` - планировщик периодических задач
+- `postgres` - база данных (порт 5432)
+
+## Description
+
+Сервис для сбора и хранения цен криптовалют с биржи Deribit. Периодически опрашивает API Deribit для получения index price по BTC/USD и ETH/USD, сохраняет данные в PostgreSQL и предоставляет REST API для получения исторических данных.
+
+API endpoints:
+
+- `GET /api/v1/prices/` - все сохраненные данные по тикеру
+- `GET /api/v1/prices/latest` - последняя цена по тикеру
+- `GET /api/v1/prices/by-date` - цены за период
+
+## Design decisions
+
+1. **Архитектура**: Clean Architecture с разделением на слои application, infrastructure, presentation. Микросервисная структура: FastAPI для API, Celery для фоновых задач, PostgreSQL для хранения данных.
+
+2. **Разделение ответственности**: Celery worker выполняет периодический опрос Deribit API (каждую минуту) и сохранение данных. FastAPI обрабатывает HTTP запросы и предоставляет доступ к данным через REST API.
+
+3. **Dependency Injection**: Использование контейнеров (InfrastructureContainer, ServicesContainer) для управления зависимостями. Ленивая инициализация компонентов через property getters.
+
+4. **Repository Pattern**: Абстракция доступа к данным через репозитории (PriceTickRepository), изоляция бизнес-логики от деталей реализации БД.
+
+5. **Service Layer**: Бизнес-логика вынесена в сервисы (PriceService), работающие с репозиториями. Презентационный слой взаимодействует только с сервисами.
+
+6. **Async I/O**: Использование aiohttp для асинхронных операций с внешними API, не улучшает производительность, имплементировано для демонстрационных целей.
+
+7. **Database**: PostgreSQL с SQLAlchemy ORM. Миграции через Alembic. Индексы на (ticker, timestamp) для оптимизации запросов по тикерам и времени.
+
+8. **Celery Broker**: Redis используется как broker и result backend для Celery.
+
+9. **Middleware**: ExceptionMiddleware для централизованной обработки исключений, LoggingMiddleware для логирования запросов. Порядок middleware важен для корректной обработки ошибок.
+
+10. **Configuration**: Pydantic Settings для управления конфигурацией через переменные окружения и .env файл. Типизированные настройки с валидацией.
+
+11. **Database Connection Management**: DatabaseHelper управляет пулом соединений и транзакциями. Подключение инициализируется в lifespan FastAPI, закрывается при shutdown.

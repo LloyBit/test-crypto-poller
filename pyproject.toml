@@ -1,17 +1,34 @@
 [project]
 name = "template-fastapi"
 version = "0.1.0"
-description = "FastAPI template with clean architecture, PostgreSQL, Redis, and Docker"
+description = "FastAPI template with clean architecture, PostgreSQL, and Docker"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "aioredis>=2.0.1",
+    "aiohttp>=3.13.3",
     "alembic>=1.17.2",
     "asyncpg>=0.29.0",
+    "celery>=5.6.2",
     "fastapi>=0.121.2",
+    "psycopg2-binary>=2.9.9",
     "pydantic>=2.0.0",
     "pydantic-settings>=2.0.0",
+    "pytest>=9.0.2",
     "redis>=7.1.0",
     "sqlalchemy>=2.0.44",
     "uvicorn[standard]>=0.27.0",
 ]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+pythonpath = ["."]

@@ -6,8 +6,11 @@ class Settings(BaseSettings):
     # База данных
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/my_project"
 
-    # Кэш
+    # Redis
     redis_url: str = "redis://localhost:6379/0"
+
+    # Deribit
+    deribit_api_url: str = "https://www.deribit.com/api/v2"
 
     # Приложение
     debug: bool = False
@@ -18,8 +21,6 @@ class Settings(BaseSettings):
     # Логирование
     log_level: str = "INFO"
     log_format: str = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-    console_log_level: str = "WARNING"
-    file_log_level: str = "DEBUG"
 
     class Config:
         env_file = ".env"

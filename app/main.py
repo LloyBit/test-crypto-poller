@@ -19,8 +19,7 @@ async def lifespan(app: FastAPI):
 
     # Создаем контейнер репозиториев
     app.state.infra = InfrastructureContainer(settings=settings)
-    await app.state.infra.db_helper.connect()
-    await app.state.infra.redis_client.ping()  # Проверяем подключение к Redis
+    app.state.infra.db_helper.connect()
 
     # Билдим образ контейнера сервисов
     app.state.service_container = ServicesContainer(settings=settings, infra=app.state.infra)
@@ -30,8 +29,7 @@ async def lifespan(app: FastAPI):
     # Shutdown
 
     # Закрываем соединения
-    await app.state.infra.db_helper.close()
-    await app.state.infra.redis_client.close()
+    app.state.infra.db_helper.close()
 
 
 app = FastAPI(
@@ -42,7 +40,7 @@ app = FastAPI(
 
 # Добавляем middleware. Порядок важен: ExceptionMiddleware должен быть первым
 app.add_middleware(ExceptionMiddleware, debug=settings.debug)
-app.add_middleware(LoggingMiddleware, log_level=settings.log_level)
+app.add_middleware(LoggingMiddleware)
 
 # Подключаем предварительно собранные роуты
 app.include_router(all_routers)
